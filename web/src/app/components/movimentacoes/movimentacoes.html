@@ -1,0 +1,120 @@
+<main>
+  <h1>Gestor Financeiro Pessoal</h1>
+
+  <section class="resumo">
+    <div class="card">
+      <span>Entradas</span>
+      <strong class="positivo">{{ totalEntradas() | currency:'BRL' }}</strong>
+    </div>
+    <div class="card">
+      <span>Saídas</span>
+      <strong class="negativo">{{ totalSaidas() | currency:'BRL' }}</strong>
+    </div>
+    <div class="card">
+      <span>Saldo</span>
+      <strong [class.positivo]="saldo() >= 0" [class.negativo]="saldo() < 0">
+        {{ saldo() | currency:'BRL' }}
+      </strong>
+    </div>
+  </section>
+
+  <div class="colunas">
+    <section class="painel">
+      <h2>{{ editandoId ? 'Editar movimentação' : 'Nova movimentação' }}</h2>
+
+      <form (ngSubmit)="salvar()">
+        <label>Descrição
+          <input name="descricao" [(ngModel)]="form.descricao" required placeholder="Ex.: Mercado" />
+        </label>
+
+        <label>Valor (R$)
+          <input name="valor" type="number" step="0.01" min="0.01" [(ngModel)]="form.valor" required />
+        </label>
+
+        <label>Tipo
+          <select name="tipo" [(ngModel)]="form.tipo">
+            <option value="entrada">Entrada (receita)</option>
+            <option value="saida">Saída (despesa)</option>
+          </select>
+        </label>
+
+        <label>Categoria
+          <select name="categoria" [(ngModel)]="form.categoria">
+            @for (c of categorias; track c.nome) {
+              <option [value]="c.nome">{{ c.nome }}</option>
+            }
+          </select>
+        </label>
+
+        <label>Data
+          <input name="data" type="date" [(ngModel)]="form.data" required />
+        </label>
+
+        <div class="botoes">
+          <button type="submit">{{ editandoId ? 'Salvar alterações' : 'Adicionar' }}</button>
+          @if (editandoId) {
+            <button type="button" class="secundario" (click)="cancelarEdicao()">Cancelar</button>
+          }
+        </div>
+      </form>
+
+      @if (erro()) { <p class="erro">{{ erro() }}</p> }
+    </section>
+
+    <section class="painel">
+      <h2>Despesas por categoria</h2>
+      @if (despesasPorCategoria().length === 0) {
+        <p class="vazio">Nenhuma despesa cadastrada.</p>
+      } @else {
+        <div class="pizza" [style.background]="fundoPizza()"></div>
+        <ul class="legenda">
+          @for (c of despesasPorCategoria(); track c.nome) {
+            <li>
+              <span class="bolinha" [style.background]="c.cor"></span>
+              {{ c.nome }}: {{ c.valor | currency:'BRL' }} ({{ c.percentual | number:'1.0-0' }}%)
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <section class="painel">
+    <div class="topo-lista">
+      <h2>Movimentações</h2>
+      <select [value]="filtroCategoria()" (change)="filtroCategoria.set($any($event.target).value)">
+        <option value="">Todas as categorias</option>
+        @for (c of categorias; track c.nome) {
+          <option [value]="c.nome">{{ c.nome }}</option>
+        }
+      </select>
+    </div>
+
+    @if (carregando()) {
+      <p class="vazio">Carregando...</p>
+    } @else if (listaFiltrada().length === 0) {
+      <p class="vazio">Nenhuma movimentação.</p>
+    } @else {
+      <ul class="lista">
+        @for (m of listaFiltrada(); track m._id) {
+          <li [style.border-left-color]="corDaCategoria(m.categoria)">
+            <div>
+              <strong>{{ m.descricao }}</strong>
+              <small>
+                <span class="tag" [style.background]="corDaCategoria(m.categoria)">{{ m.categoria }}</span>
+                {{ m.data | date:'dd/MM/yyyy':'UTC' }}
+              </small>
+            </div>
+            <span class="valor" [class.positivo]="m.tipo === 'entrada'" [class.negativo]="m.tipo === 'saida'">
+              {{ m.tipo === 'entrada' ? '+' : '-' }} {{ m.valor | currency:'BRL' }}
+            </span>
+            <div class="acoes">
+              <button class="secundario" (click)="editar(m)">Editar</button>
+              <button class="perigo" (click)="excluir(m)">Excluir</button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</main>
