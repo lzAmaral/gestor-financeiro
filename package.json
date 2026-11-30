@@ -1,0 +1,10 @@
+{
+  "name": "gestor-financeiro",
+  "private": true,
+  "scripts": {
+    "start": "concurrently -n API,WEB -c green,cyan \"cd api && node server.js\" \"cd web && npx ng serve --open\""
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}
